@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALEX AI: SPEAKING ENGLISH (TEACHER EDITION)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@700;900&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --p: #0d47a1; --s: #1976d2; --orange: #ff6d00; --bg: #f8faff; }
+        body { font-family: 'Lexend', sans-serif; background: var(--bg); margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; }
+        .container { width: 100%; max-width: 1000px; background: white; border-radius: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); border: 8px solid #333; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+        .header { background: var(--p); color: white; padding: 20px; text-align: center; border-bottom: 5px solid #ffd700; }
+        .setup { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; padding: 15px; background: #e3f2fd; }
+        input, select { padding: 12px; border-radius: 12px; border: 2px solid var(--s); font-size: 16px; font-weight: bold; width: 100%; box-sizing: border-box; }
+        .screen { min-height: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; flex-grow: 1; }
+        .alex-say { font-size: 38px; color: var(--p); font-weight: 900; line-height: 1.3; margin-bottom: 20px; min-height: 100px; }
+        .user-say { font-size: 26px; color: #555; background: #f0f0f0; padding: 15px 30px; border-radius: 50px; border: 3px dashed var(--s); min-width: 250px; }
+        .orange-box { display: none; background: #fff3e0; border: 4px solid var(--orange); border-radius: 20px; padding: 15px; margin: 15px; cursor: pointer; animation: pulse 1s infinite; }
+        .orange-box p { font-size: 30px; margin: 5px 0; color: #bf360c; font-weight: 900; }
+        .controls { text-align: center; margin-top: auto; }
+        .mic-btn { width: 300px; height: 85px; border: none; border-radius: 45px; background: var(--p); color: white; font-size: 26px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 8px 0 #072a61; margin-bottom: 20px; }
+        .mic-btn.active { background: #d32f2f; transform: translateY(6px); box-shadow: none; }
+        .cert { display: none; padding: 30px; border: 15px double #ffd700; margin: 20px 20px 0 20px; text-align: center; background: white; border-radius: 10px; }
+        .signature-box { display: none; padding: 20px 30px; border: 5px solid #ffd700; margin: 0 20px 20px 20px; text-align: center; background: #fffde7; border-radius: 15px; color: #5d4037; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .signature-box span { display: block; }
+        .signature-box .teacher-name { font-size: 28px; font-weight: 900; color: #795548; margin-bottom: 5px; }
+        .signature-box .teacher-title { font-size: 18px; font-weight: 700; color: #a1887f; text-transform: uppercase; letter-spacing: 1.5px; }
+        #stars { font-size: 80px; position: absolute; top: 30%; display: none; z-index: 99; }
+        @keyframes pulse { 0% {transform: scale(1);} 50% {transform: scale(1.03);} 100% {transform: scale(1);} }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header"><h1>SPEAKING ENGLISH PRACTICE WITH ALEX</h1></div>
+    <div class="setup">
+        <input id="inName" placeholder="Student's Name...">
+        <input id="inClass" placeholder="Class (e.g. 5/1)">
+        <select id="unit" onchange="resetApp()"></select>
+    </div>
+    <div class="screen">
+        <div id="stars">⭐⭐⭐⭐⭐</div>
+        <div class="alex-say" id="alexSay">Hello! I'm Alex. Let's practice English together!</div>
+        <div class="user-say" id="userSay">Click Start to speak...</div>
+        <div id="orange" class="orange-box" onclick="playModel()">
+            <b style="color: red;">⚠️ LISTEN AND REPEAT:</b>
+            <p id="modelTxt"></p>
+        </div>
+    </div>
+    <div class="controls"><button class="mic-btn" id="micBtn" onclick="toggleMic()">🎙 START SPEAKING</button></div>
+    <div class="cert" id="cert">
+        <h2 style="font-family: 'Dancing Script'; font-size: 60px; color: #d32f2f;">Certificate of Achievement</h2>
+        <p style="font-size: 22px;">Speaking Practice with Alex</p>
+        <p>This is to certify that</p>
+        <h2 id="outName" style="color: #0d47a1; font-size: 45px;"></h2>
+        <p id="outUnit" style="font-size: 28px; font-weight: bold; color: #2e7d32;"></p>
+    </div>
+    <div class="signature-box" id="signatureBox">
+        <span class="teacher-name">Mrs. Tran Thi Kim Yen</span>
+        <span class="teacher-title">Teacher - Hoa Khuong 2 Primary School</span>
+    </div>
+</div>
+
+<script>
+const units = {
+    1: { n: "All about me!", qa: [{q: "Can you tell me about yourself?", a: "My name is [Name]. I'm in class [Class].", k: ["name", "class"]}, {q: "What’s your favourite colour?", a: "It’s yellow.", k: ["yellow","blue","green","red","white","black","pink","orange","purple"]}, {q: "What’s your favourite animal?", a: "It’s a dolphin.", k: ["dolphin","dog","cat","rabbit","lion","tiger"]}, {q: "What’s your favourite food?", a: "It’s a sandwich.", k: ["sandwich","pizza","chicken","fish","bread"]}, {q: "What’s your favourite sport?", a: "It’s table tennis.", k: ["tennis","football","badminton","basketball"]}]},
+    2: { n: "Our homes", qa: [{q: "Do you live in this house?", a: "Yes, I do / No, I don’t.", k: ["yes","no","do","don't"]}, {q: "Do you live in this flat?", a: "Yes, I do / No, I don’t.", k: ["yes","no","do","don't"]}, {q: "What's your address?", a: "It's 116 Hoa Binh Road.", k: ["address","road","street","at"]}]},
+    3: { n: "My foreign friends", qa: [{q: "Do you have any friends?", a: "Yes, I do.", k: ["yes","do"]}, {q: "What nationality is he?", a: "He's Vietnamese.", k: ["vietnamese","american","australian","malaysian","japanese"]}, {q: "What's he like?", a: "He's active and friendly.", k: ["active","clever","friendly","helpful"]}]},
+    4: { n: "Our free-time activities", qa: [{q: "What do you like doing in your free time?", a: "I like riding my bike.", k: ["riding","watering","walk","violin","playing","watching"]}, {q: "What do you do at the weekend?", a: "I usually read books.", k: ["read","surf","walk","water","tennis"]}]},
+    5: { n: "My future job", qa: [{q: "What would you like to be in the future?", a: "I'd like to be a teacher.", k: ["teacher","doctor","firefighter","gardener","reporter","writer"]}, {type: "follow", logic: {"teacher": "Why would you like to be a teacher?|Because I’d like to teach children.","doctor": "Why would you like to be a doctor?|Because I’d like to help people.","firefighter": "Why would you like to be a firefighter?|Because I’d like to put out fires.","gardener": "Why would you like to be a gardener?|Because I’d like to grow flowers.","reporter": "Why would you like to be a reporter?|Because I’d like to report the news.","writer": "Why would you like to be a writer?|Because I’d like to write stories."}}]},
+    6: { n: "Our school rooms", qa: [{q: "Could you tell me the way to the art room?", a: "Go upstairs and turn right.", k: ["upstairs","past","turn","right","left"]}, {q: "Where’s the art room?", a: "It’s on the second floor.", k: ["ground","first","second","third","floor"]}]},
+    7: { n: "Our favourite school activities", qa: [{q: "What school activity does he like?", a: "He likes reading books.", k: ["reading","projects","games","maths"]}, {type: "follow", logic: {"reading": "Why does he like reading books?|Because he thinks it’s interesting.","projects": "Why does he like doing projects?|Because he thinks it’s interesting.","games": "Why does he like playing games?|Because he thinks it’s fun.","maths": "Why does he like solving maths problems?|Because he thinks it’s useful."}}]}
+};
+
+const uSel = document.getElementById('unit');
+for(let i=1; i<=20; i++) uSel.innerHTML += `<option value="${i}">Unit ${i}: ${units[i] ? units[i].n : "Unit " + i}</option>`;
+
+let rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+rec.lang = 'en-US';
+let qIdx = 0, isRec = false, currentCtx = "";
+
+function resetApp() {
+    qIdx = 0; document.getElementById('cert').style.display = 'none'; document.getElementById('signatureBox').style.display = 'none';
+    document.getElementById('orange').style.display = 'none';
+    updateAlex(units[uSel.value] ? units[uSel.value].qa[0].q : "Choose a unit to start!");
+}
+
+function toggleMic() {
+    if(!isRec) { rec.start(); document.getElementById('micBtn').classList.add('active'); isRec = true; }
+    else { rec.stop(); document.getElementById('micBtn').classList.remove('active'); isRec = false; }
+}
+
+rec.onresult = (e) => {
+    let said = e.results[0][0].transcript.toLowerCase();
+    document.getElementById('userSay').innerText = `You: "${said}"`;
+    toggleMic();
+    handleAlexAsk(said);
+};
+
+function handleAlexAsk(said) {
+    const u = units[uSel.value];
+    let item = u.qa[qIdx];
+    if(item.type === "follow") {
+        let logic = item.logic[currentCtx] || Object.values(item.logic)[0];
+        let [nextQ, nextA] = logic.split('|');
+        updateAlex(nextQ); document.getElementById('modelTxt').innerText = nextA;
+        qIdx++; return;
+    }
+    item.k?.forEach(k => { if(said.includes(k)) currentCtx = k; });
+    let isCorrect = item.k?.some(k => said.includes(k)) || (said.split(' ').length > 2);
+    if(!isCorrect) {
+        document.getElementById('orange').style.display = 'block';
+        document.getElementById('modelTxt').innerText = item.a.replace("[Name]", document.getElementById('inName').value || "Friend").replace("[Class]", document.getElementById('inClass').value || "5/1");
+        speak("Try again! Listen and repeat");
+    } else {
+        document.getElementById('orange').style.display = 'none'; showStars();
+        new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3').play();
+        qIdx++;
+        setTimeout(() => { if(u.qa[qIdx]) updateAlex(u.qa[qIdx].q); else finish(); }, 3000);
+    }
+}
+
+function updateAlex(t) { document.getElementById('alexSay').innerText = t; speak(t); }
+function speak(t) { window.speechSynthesis.cancel(); let m = new SpeechSynthesisUtterance(t); m.lang = 'en-US'; m.rate = 0.9; window.speechSynthesis.speak(m); }
+function playModel() { speak(document.getElementById('modelTxt').innerText); }
+function showStars() { let s = document.getElementById('stars'); s.style.display = 'block'; setTimeout(() => s.style.display = 'none', 2000); }
+function finish() {
+    updateAlex("Wonderful! You finished the practice. Well done!");
+    document.getElementById('cert').style.display = 'block';
+    document.getElementById('signatureBox').style.display = 'block';
+    document.getElementById('outName').innerText = (document.getElementById('inName').value || "SUPER STUDENT").toUpperCase();
+    document.getElementById('outUnit').innerText = "Mastered " + (units[uSel.value] ? units[uSel.value].n : "this lesson");
+    document.getElementById('cert').scrollIntoView({behavior:'smooth'});
+}
+window.onload = resetApp;
+</script>
+</body>
+</html>
